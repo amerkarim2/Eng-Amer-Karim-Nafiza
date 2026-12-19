@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eng Amer Karim — نافذة | شباك في أوضة بالليل</title>
+<style>
+:root{--bg:#0b0908;--ink:#f3ead9;--mut:#b3a48c;--acc:#d9a45c;--line:#2a221b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+header{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:rgba(11,9,8,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{font-weight:700}.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid transparent}
+nav a:hover{border-color:var(--acc);color:var(--acc)}
+main{max-width:1080px;margin:0 auto;padding:18px}
+section{margin:26px 0}
+h1{font-size:clamp(26px,5vw,42px);margin:8px 0 6px}
+h2{font-size:20px;margin:0 0 10px;color:var(--acc)}
+p.lead{color:var(--mut);margin:0 0 14px;max-width:62ch}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#120e0b}
+canvas#windowScene{display:block;width:100%;height:auto;touch-action:none;cursor:ew-resize}
+.hud{position:absolute;inset-inline:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px}
+.hud span{background:rgba(18,14,11,.86);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mut)}
+.hud b{color:var(--ink)}
+.bar{height:12px;border:1px solid var(--line);border-radius:999px;background:#171210;overflow:hidden;max-width:420px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5f7d92,#c9a15a)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid var(--acc);background:transparent;color:var(--acc)}
+button:hover{background:var(--acc);color:#1a1208}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;color:var(--mut)}
+.log li b{color:var(--ink)}
+.about{color:var(--mut);max-width:66ch}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:18px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Eng Amer Karim<small>نافذة — شباك بالليل</small></div>
+  <nav><a href="#room">الشباك</a><a href="#state-sec">حالة الشباك</a><a href="#log-sec">السجل</a><a href="#about-sec">عن الموقع</a></nav>
+</header>
+<main>
+<section id="room">
+  <h1>نافذة</h1>
+  <p class="lead">شباك خشب في حيطة أوضة هادية، عليه ستارة. اسحب الستارة بالعرض — كل ما تفتحها أكتر، السما والنجوم يبانوا أكتر. Esc يطفي النور.</p>
+  <div class="stage">
+    <canvas id="windowScene"></canvas>
+    <div class="hud"><span>مفتوح: <b id="hudOpen" data-v="0">0%</b></span><span>النجوم الظاهرة: <b id="hudStars" data-v="0">0</b></span><span>الستارة: <b id="hudCurtain">مقفولة</b></span><span>النور: <b id="hudLamp">شغال</b></span></div>
+  </div>
+  <div class="row"><button id="btnOpen">افتح للآخر</button><button id="btnClose">اقفل</button><button id="btnLamp">النور</button></div>
+</section>
+<section id="state-sec">
+  <h2>حالة الشباك</h2>
+  <p class="lead">نسبة الفتح وعدد النجوم اللي فعلاً ظاهرة من ورا الستارة.</p>
+  <div class="bar"><i id="openBar"></i></div>
+  <p class="lead" style="margin-top:10px">مفتوح <b id="stateOpen">0%</b> — نجوم ظاهرة <b id="stateStars">0</b> من <b id="stateTotal">0</b>.</p>
+</section>
+<section id="log-sec"><h2>السجل</h2><ul class="log" id="logList"></ul></section>
+<section id="about-sec"><h2>عن الموقع</h2><p class="about">الشباك ده مش صورة. الستارة بتتحرك مع إيدك بالبكسل، والنجوم اللي بتتحسب هي اللي فعلاً طالعة من ورا القماش في اللحظة دي. لو قفلت الستارة، العداد بيرجع صفر — لأنه بيعد اللي ظاهر، مش اللي متخزّن.</p></section>
+</main>
+<footer>Eng Amer Karim — صُنع بالليل</footer>
+<script>
+window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message));});
+(function(){
+var cv=document.getElementById("windowScene"),S=cv.getContext("2d");
+var W=900,H=560;cv.width=W;cv.height=H;
+
+var WIN={x:W*0.30,y:H*0.12,w:W*0.40,h:H*0.50};
+var stars=[];
+(function(){
+  var seed=7;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+  for(var i=0;i<70;i++){
+    stars.push({x:WIN.x+8+rnd()*(WIN.w-16),y:WIN.y+8+rnd()*(WIN.h-16),r:0.6+rnd()*1.6,a:0.35+rnd()*0.65});
+  }
+})();
+var openFrac=0, lampOn=true, dragging=false, dragStartX=0, startOpen=0, log=[], lastLogged=0;
+
+function visibleStars(){
+  var half=(1-openFrac)*WIN.w/2;
+  var left=WIN.x+half, right=WIN.x+WIN.w-half;
+  var n=0;
+  for(var i=0;i<stars.length;i++){ if(stars[i].x>=left&&stars[i].x<=right) n++; }
+  return n;
+}
+
+function drawScene(){
+  /* wall */
+  var wg=S.createLinearGradient(0,0,0,H);
+  wg.addColorStop(0,"#251c14");wg.addColorStop(0.62,"#191211");wg.addColorStop(1,"#0f0a08");
+  S.fillStyle=wg;S.fillRect(0,0,W,H);
+  S.strokeStyle="rgba(255,220,170,.035)";S.lineWidth=2;
+  for(var i=0;i<24;i++){var x=i*W/24;S.beginPath();S.moveTo(x,0);S.lineTo(x,H*0.74);S.stroke();}
+  /* floor */
+  var fg=S.createLinearGradient(0,H*0.74,0,H);
+  fg.addColorStop(0,"#2a1c12");fg.addColorStop(1,"#0b0705");
+  S.fillStyle=fg;S.fillRect(0,H*0.74,W,H*0.26);
+  S.strokeStyle="rgba(255,210,150,.05)";S.lineWidth=1.4;
+  for(var f=0;f<7;f++){var y=H*0.76+f*(H*0.033);S.beginPath();S.moveTo(0,y);S.lineTo(W,y);S.stroke();}
+
+  /* window reveal (inner shadow) */
+  S.fillStyle="rgba(0,0,0,.5)";S.fillRect(WIN.x-10,WIN.y-10,WIN.w+20,WIN.h+20);
+  /* night sky */
+  var sky=S.createLinearGradient(0,WIN.y,0,WIN.y+WIN.h);
+  sky.addColorStop(0,"#0a1428");sky.addColorStop(0.6,"#0d1b33");sky.addColorStop(1,"#101d2e");
+  S.fillStyle=sky;S.fillRect(WIN.x,WIN.y,WIN.w,WIN.h);
+  /* moon */
+  var mx=WIN.x+WIN.w*0.72,my=WIN.y+WIN.h*0.24;
+  var mg=S.createRadialGradient(mx,my,4,mx,my,WIN.w*0.22);
+  mg.addColorStop(0,"rgba(247,243,226,.95)");mg.addColorStop(0.35,"rgba(247,243,226,.28)");mg.addColorStop(1,"rgba(247,243,226,0)");
+  S.fillStyle=mg;S.beginPath();S.arc(mx,my,WIN.w*0.22,0,6.284);S.fill();
+  S.fillStyle="#fbf7e6";S.beginPath();S.arc(mx,my,WIN.w*0.055,0,6.284);S.fill();
+  /* stars (all drawn; the curtain hides them) */
+  for(var st=0;st<stars.length;st++){
+    var s=stars[st];
+    S.fillStyle="rgba(240,244,255,"+s.a+")";
+    S.beginPath();S.arc(s.x,s.y,s.r,0,6.284);S.fill();
+  }
+  /* moon light on the floor */
+  S.fillStyle="rgba(190,210,255,.06)";
+  S.beginPath();S.moveTo(WIN.x,WIN.y+WIN.h);S.lineTo(WIN.x+WIN.w,WIN.y+WIN.h);S.lineTo(WIN.x+WIN.w*1.35,H);S.lineTo(WIN.x-WIN.w*0.35,H);S.closePath();S.fill();
+
+  /* window frame and mullions */
+  S.strokeStyle="#4a3018";S.lineWidth=16;S.strokeRect(WIN.x,WIN.y,WIN.w,WIN.h);
+  S.strokeStyle="#3a2411";S.lineWidth=10;
+  S.beginPath();S.moveTo(WIN.x+WIN.w/2,WIN.y);S.lineTo(WIN.x+WIN.w/2,WIN.y+WIN.h);
+  S.moveTo(WIN.x,WIN.y+WIN.h/2);S.lineTo(WIN.x+WIN.w,WIN.y+WIN.h/2);S.stroke();
+  /* sill */
+  S.fillStyle="#5c3d20";S.fillRect(WIN.x-30,WIN.y+WIN.h+6,WIN.w+60,20);
+  S.fillStyle="rgba(255,230,190,.10)";S.fillRect(WIN.x-30,WIN.y+WIN.h+6,WIN.w+60,4);
+
+  /* curtains: two panels pulled apart by openFrac */
+  var halfW=WIN.w/2, shift=openFrac*halfW*0.92;
+  function panel(side){
+    var px = side==="l" ? WIN.x-46+shift*-1 : WIN.x+WIN.w+46-shift;
+    var pw = halfW+46;
+    var grad=S.createLinearGradient(px,0,px+pw,0);
+    grad.addColorStop(0,"#4a2b34");grad.addColorStop(0.5,"#6b3f4a");grad.addColorStop(1,"#3d222a");
+    S.fillStyle=grad;
+    S.beginPath();
+    S.moveTo(px,WIN.y-24);
+    for(var f2=0;f2<=6;f2++){
+      var fx=px+(pw/6)*f2;
+      var fy=WIN.y-24+ (f2%2?6:0);
+      S.lineTo(fx,fy);
+    }
+    S.lineTo(px+pw,WIN.y+WIN.h+22);
+    S.lineTo(px,WIN.y+WIN.h+22);
+    S.closePath();S.fill();
+    /* folds */
+    S.strokeStyle="rgba(0,0,0,.30)";S.lineWidth=2;
+    for(var fd=1;fd<6;fd++){
+      var fx2=px+(pw/6)*fd;
+      S.beginPath();S.moveTo(fx2,WIN.y-20);S.lineTo(fx2,WIN.y+WIN.h+20);S.stroke();
+    }
+    S.strokeStyle="rgba(255,225,235,.10)";S.lineWidth=1.5;
+    for(var fd2=1;fd2<6;fd2++){
+      var fx3=px+(pw/6)*fd2+3;
+      S.beginPath();S.moveTo(fx3,WIN.y-20);S.lineTo(fx3,WIN.y+WIN.h+20);S.stroke();
+    }
+  }
+  panel("l"); panel("r");
+  /* curtain rod */
+  S.strokeStyle="#6b4a2a";S.lineWidth=8;
+  S.beginPath();S.moveTo(WIN.x-90,WIN.y-28);S.lineTo(WIN.x+WIN.w+90,WIN.y-28);S.stroke();
+  S.fillStyle="#8a6a3a";
+  S.beginPath();S.arc(WIN.x-90,WIN.y-28,7,0,6.284);S.fill();
+  S.beginPath();S.arc(WIN.x+WIN.w+90,WIN.y-28,7,0,6.284);S.fill();
+
+  /* lamp on the right wall */
+  var lx=W*0.86,ly=H*0.10;
+  S.strokeStyle="#2c211a";S.lineWidth=3;S.beginPath();S.moveTo(lx,0);S.lineTo(lx,ly);S.stroke();
+  var shg=S.createLinearGradient(lx-46,0,lx+46,0);
+  shg.addColorStop(0,"#241a12");shg.addColorStop(0.45,"#5c4430");shg.addColorStop(1,"#241a12");
+  S.fillStyle=shg;S.beginPath();S.moveTo(lx-46,ly+30);S.lineTo(lx+46,ly+30);S.lineTo(lx+22,ly-2);S.lineTo(lx-22,ly-2);S.closePath();S.fill();
+  if(lampOn){
+    var lg=S.createRadialGradient(lx,ly+32,6,lx,ly+32,W*0.40);
+    lg.addColorStop(0,"rgba(255,208,140,.26)");lg.addColorStop(0.5,"rgba(255,190,110,.09)");lg.addColorStop(1,"rgba(255,190,110,0)");
+    S.fillStyle=lg;S.beginPath();S.moveTo(lx-22,ly+30);S.lineTo(lx+22,ly+30);S.lineTo(lx+W*0.26,H);S.lineTo(lx-W*0.30,H);S.closePath();S.fill();
+    S.fillStyle="#ffe7b8";S.beginPath();S.ellipse(lx,ly+29,18,6,0,0,6.284);S.fill();
+  }
+}
+
+function render(){
+  try{ drawScene(); }catch(e){ window.__errs.push("draw:"+e.message); }
+  var pct=Math.round(openFrac*100), vis=visibleStars();
+  var ho=document.getElementById("hudOpen");
+  ho.textContent=pct+"%";ho.setAttribute("data-v",String(pct));
+  var hs=document.getElementById("hudStars");
+  hs.textContent=vis;hs.setAttribute("data-v",String(vis));
+  document.getElementById("hudCurtain").textContent=pct>=99?"مفتوحة":(pct<=1?"مقفولة":"نص فتحة");
+  document.getElementById("hudLamp").textContent=lampOn?"شغال":"مطفي";
+  document.getElementById("openBar").style.width=pct+"%";
+  document.getElementById("stateOpen").textContent=pct+"%";
+  document.getElementById("stateStars").textContent=vis;
+  document.getElementById("stateTotal").textContent=stars.length;
+  var lg=document.getElementById("logList");
+  lg.innerHTML="";
+  for(var j=log.length-1;j>=0;j--){
+    var li=document.createElement("li");
+    var a=document.createElement("b");a.textContent="فتحة "+log[j].pct+"%";
+    var s=document.createElement("span");s.textContent=log[j].stars+" نجمة ظاهرة";
+    li.appendChild(a);li.appendChild(s);lg.appendChild(li);
+  }
+}
+
+var AC=null;
+function whoosh(open){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var t=AC.currentTime,buf=AC.createBuffer(1,AC.sampleRate*0.35,AC.sampleRate),d=buf.getChannelData(0);
+    for(var i=0;i<d.length;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);}
+    var src=AC.createBufferSource();src.buffer=buf;
+    var flt=AC.createBiquadFilter();flt.type="bandpass";flt.frequency.value=open?900:420;
+    var g=AC.createGain();g.gain.value=0.09;
+    src.connect(flt);flt.connect(g);g.connect(AC.destination);src.start(t);
+  }catch(e){ window.__errs.push("audio:"+e.message); }
+}
+
+function toCanvasX(e){
+  var r=cv.getBoundingClientRect();
+  return (e.clientX-r.left)*(W/r.width);
+}
+cv.addEventListener("pointerdown",function(e){
+  dragging=true;dragStartX=toCanvasX(e);startOpen=openFrac;
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}
+});
+cv.addEventListener("pointermove",function(e){
+  if(!dragging) return;
+  var dx=toCanvasX(e)-dragStartX;
+  openFrac=Math.max(0,Math.min(1,startOpen+dx/(WIN.w*0.5)));
+  render();
+});
+cv.addEventListener("pointerup",function(){
+  if(!dragging) return;
+  dragging=false;
+  var pct=Math.round(openFrac*100);
+  if(Math.abs(pct-lastLogged)>=4){
+    log.push({pct:pct,stars:visibleStars()});
+    lastLogged=pct;
+    whoosh(openFrac>0.5);
+  }
+  render();
+});
+cv.addEventListener("pointercancel",function(){dragging=false;render();});
+window.addEventListener("keydown",function(e){ if(e.key==="Escape"){ lampOn=!lampOn; render(); } });
+document.getElementById("btnOpen").addEventListener("click",function(){openFrac=1;log.push({pct:100,stars:visibleStars()});lastLogged=100;whoosh(true);render();});
+document.getElementById("btnClose").addEventListener("click",function(){openFrac=0;log.push({pct:0,stars:visibleStars()});lastLogged=0;whoosh(false);render();});
+document.getElementById("btnLamp").addEventListener("click",function(){lampOn=!lampOn;render();});
+
+window.__nafiza={state:function(){
+  var pct=Math.round(openFrac*100);
+  return {open:pct,
+    hudOpen:+document.getElementById("hudOpen").getAttribute("data-v"),
+    stars:visibleStars(),
+    hudStars:+document.getElementById("hudStars").getAttribute("data-v"),
+    stateOpen:document.getElementById("stateOpen").textContent,
+    stateStars:+document.getElementById("stateStars").textContent,
+    total:+document.getElementById("stateTotal").textContent,
+    logRows:document.querySelectorAll("#logList li").length,
+    lampOn:lampOn};
+}};
+render();
+})();
+</script>
+</body>
+</html>
